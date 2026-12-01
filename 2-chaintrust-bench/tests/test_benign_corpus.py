@@ -115,3 +115,61 @@ def test_fetched_real_corpus_actually_contains_negative_controls():
     safe = [c for c in cases if c.is_safe()]
     assert safe, "the fetched corpus has no true negatives"
     assert all(c.tier == "openzeppelin" for c in safe)
+
+
+def test_every_control_carries_a_declared_tier():
+    """The split must be a data property, not a reader's gloss on the notes."""
+    from src.corpus import CONTROL_TIERS
+    for path, control, _why in benigncorpus.BENIGN_PATHS:
+        assert control in CONTROL_TIERS, f"{path} has tier {control!r}"
+
+
+def test_tiers_reach_the_case_objects():
+    cases, _ = benigncorpus.to_cases(_read)
+    assert all(c["control"] for c in cases)
+    declared = {"OZ-" + p.split("/")[-1].removesuffix(".sol"): t
+                for p, t, _ in benigncorpus.BENIGN_PATHS}
+    for c in cases:
+        assert c["control"] == declared[c["cid"]]
+
+
+def test_per_tier_counts_reconcile_with_the_headline_rate():
+    """The tiers partition the controls: denominators and flags must both sum."""
+    from src.corpus import Case
+    from src.scoring import evaluate
+
+    cases = [Case(cid="OZ-a", source=GUARDED, labels=[], tier="openzeppelin",
+                  control="adversarial"),
+             Case(cid="OZ-b", source=GUARDED, labels=[], tier="openzeppelin",
+                  control="guarded"),
+             Case(cid="OZ-c", source=GUARDED, labels=[], tier="openzeppelin",
+                  control="unrelated")]
+
+    def flags_two(src):           # fires on every case it is given
+        return ["reentrancy"]
+    flags_two.name = "always"
+
+    rep = evaluate(flags_two, cases)
+    by = rep.false_positives_by_control
+    assert sum(v["total"] for v in by.values()) == 3
+    assert sum(v["flagged"] for v in by.values()) == len(rep.false_positives_on_safe)
+    assert rep.false_positive_rate_on_safe == 1.0
+    assert all(v["rate"] == 1.0 for v in by.values())
+
+
+def test_empty_tiers_are_dropped_rather_than_reported_as_zero():
+    """A tier with no controls has no rate; reporting 0.0 would imply one."""
+    from src.corpus import Case
+    from src.scoring import evaluate
+
+    cases = [Case(cid="OZ-a", source=GUARDED, labels=[], tier="openzeppelin",
+                  control="guarded")]
+
+    def quiet(src):
+        return []
+    quiet.name = "null"
+
+    rep = evaluate(quiet, cases)
+    assert set(rep.false_positives_by_control) == {"guarded"}
+    assert rep.false_positives_by_control["guarded"] == {
+        "flagged": 0, "total": 1, "rate": 0.0}

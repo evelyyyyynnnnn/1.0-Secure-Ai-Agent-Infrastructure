@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, asdict, field
 
-from .corpus import CLASSES, Case
+from .corpus import CLASSES, CONTROL_TIERS, Case
 
 
 @dataclass
@@ -57,6 +57,11 @@ class Report:
     # or spread across the set, nor whether one rule accounts for most of them.
     # Recording the cases lets a reader check both without rerunning anything.
     false_positives_on_safe: dict = field(default_factory=dict)
+    # The same false positives split by control tier, so a reader can see
+    # whether the alarms concentrate on controls that look risky. The headline
+    # rate above is reported unchanged and remains the comparison measure: a
+    # weighting across tiers would be a judgement this benchmark does not make.
+    false_positives_by_control: dict = field(default_factory=dict)
 
     def as_dict(self) -> dict:
         return {
@@ -71,6 +76,7 @@ class Report:
                 cid: sorted(classes)
                 for cid, classes in sorted(self.false_positives_on_safe.items())
             },
+            "false_positives_by_control": self.false_positives_by_control,
         }
 
 
@@ -80,12 +86,20 @@ def evaluate(detector, cases: list[Case]) -> Report:
     safe_flagged = 0
     fp_on_safe: dict[str, set] = {}
 
+    by_control: dict[str, dict] = {
+        t: {"flagged": 0, "total": 0, "rate": 0.0}
+        for t in (*CONTROL_TIERS, "unclassified")
+    }
+    for case in safe_cases:
+        by_control[case.control or "unclassified"]["total"] += 1
+
     for case in cases:
         predicted = set(detector(case.source))
         truth = set(case.labels)
         if case.is_safe() and predicted:
             safe_flagged += 1
             fp_on_safe[case.cid] = set(predicted)
+            by_control[case.control or "unclassified"]["flagged"] += 1
         for cls in CLASSES:
             in_pred, in_truth = cls in predicted, cls in truth
             if in_pred and in_truth:
@@ -94,6 +108,12 @@ def evaluate(detector, cases: list[Case]) -> Report:
                 counts[cls].fp += 1
             elif in_truth and not in_pred:
                 counts[cls].fn += 1
+
+    for tier in by_control.values():
+        tier["rate"] = round(tier["flagged"] / tier["total"], 4) if tier["total"] else 0.0
+    # Drop tiers with no controls so the report does not imply a rate of zero
+    # where the denominator is simply empty.
+    by_control = {k: v for k, v in by_control.items() if v["total"]}
 
     # Macro-average over classes that actually occur in this corpus.
     present = [c for c in CLASSES if counts[c].tp + counts[c].fn > 0]
@@ -107,6 +127,7 @@ def evaluate(detector, cases: list[Case]) -> Report:
         false_positive_rate_on_safe=(safe_flagged / len(safe_cases)) if safe_cases else 0.0,
         n_cases=len(cases),
         false_positives_on_safe=fp_on_safe,
+        false_positives_by_control=by_control,
     )
 
 

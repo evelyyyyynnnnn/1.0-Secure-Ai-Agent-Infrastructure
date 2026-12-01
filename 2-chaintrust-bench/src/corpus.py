@@ -33,6 +33,17 @@ CLASSES = (
 )
 
 
+#: How a negative control relates to the seven scored classes. Set on control
+#: cases only; "" everywhere else. The split is a property of the corpus, fixed
+#: when a control is added and before any detector is run, so that a per-tier
+#: false-positive rate cannot be tuned after the fact.
+#:
+#:   "adversarial" -- chosen because a named rule was expected to fire on it
+#:   "guarded"     -- implements the safe form of a scored class; no prediction
+#:   "unrelated"   -- exercises none of the seven classes
+CONTROL_TIERS = ("adversarial", "guarded", "unrelated")
+
+
 @dataclass
 class Case:
     cid: str
@@ -41,6 +52,7 @@ class Case:
     lines: dict[str, int] = field(default_factory=dict)
     note: str = ""
     tier: str = "seed"
+    control: str = ""
 
     def is_safe(self) -> bool:
         return not self.labels
@@ -328,7 +340,8 @@ def load_corpus(path: str | pathlib.Path | None = None,
                               labels=raw.get("labels", []),
                               lines=raw.get("lines", {}),
                               note=raw.get("note", ""),
-                              tier=raw.get("tier", "seed")))
+                              tier=raw.get("tier", "seed"),
+                              control=raw.get("control", "")))
     return [c for c in cases if tier is None or c.tier == tier]
 
 

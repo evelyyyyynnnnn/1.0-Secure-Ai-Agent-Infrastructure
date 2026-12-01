@@ -24,6 +24,24 @@ unchecked-call rule fires on it; `Ownable.sol` is the reference access-control
 implementation, so a missing-access-control rule that keys on state-changing
 external functions fires on it.
 
+Control tiers
+-------------
+A single false-positive rate over all twenty files cannot say whether the false
+alarms sit on code that merely looks risky or are spread across the set. Each
+control therefore carries a tier, assigned from the file's role in the library
+and fixed when the control is added -- before any detector is run, so that a
+per-tier rate cannot be tuned afterwards:
+
+  "adversarial"  a specific rule was expected to fire here when the file was
+                 chosen (the reason text names that rule)
+  "guarded"      the file implements the safe form of one of the seven classes,
+                 but no particular rule was predicted to fire
+  "unrelated"    the file exercises none of the seven classes
+
+The tiers are reported alongside the headline rate, never instead of it. The
+headline stays the unweighted per-file rate over all twenty, because any
+weighting across tiers would be a judgement call this benchmark does not make.
+
 It does NOT assert formal verification, and it is not a claim that the files
 contain no bug of any kind. The label is "known-good with respect to this
 benchmark's seven classes", which is the property the false-positive rate needs
@@ -41,51 +59,58 @@ REF = "v5.0.2"
 RAW = "https://raw.githubusercontent.com/{repo}/{ref}/{path}"
 
 # Chosen for relevance rather than convenience: each file exercises at least one
-# of the benchmark's seven classes in its correct, guarded form.
-BENIGN_PATHS: tuple[tuple[str, str], ...] = (
-    ("contracts/utils/ReentrancyGuard.sol",
+# of the benchmark's seven classes in its correct, guarded form, or is included
+# as a control that exercises none of them. (path, tier, why).
+BENIGN_PATHS: tuple[tuple[str, str, str], ...] = (
+    # -- adversarial: a named rule was expected to fire on these ---------------
+    ("contracts/utils/Address.sol", "adversarial",
+     "makes low-level calls and checks every return value -- chosen because an "
+     "unchecked-call rule was expected to fire"),
+    ("contracts/access/Ownable.sol", "adversarial",
+     "the reference access control; a missing-access-control rule that keys on "
+     "state-changing external functions was expected to fire"),
+    ("contracts/proxy/utils/Initializable.sol", "adversarial",
+     "initialiser guards -- a missing-access-control rule was expected to fire"),
+    ("contracts/finance/VestingWallet.sol", "adversarial",
+     "holds and releases funds on a time schedule -- a timestamp-dependence "
+     "rule was expected to fire, and the usage is correct here"),
+    ("contracts/governance/TimelockController.sol", "adversarial",
+     "executes arbitrary calls after a delay, with roles -- both access-control "
+     "and timestamp rules were expected to fire"),
+
+    # -- guarded: safe form of a scored class, no rule predicted ---------------
+    ("contracts/utils/ReentrancyGuard.sol", "guarded",
      "the reference reentrancy guard itself"),
-    ("contracts/access/Ownable.sol",
-     "reference access control; state-changing externals are guarded by onlyOwner"),
-    ("contracts/access/Ownable2Step.sol",
-     "two-step ownership transfer, the hardened form of the above"),
-    ("contracts/access/AccessControl.sol",
+    ("contracts/access/Ownable2Step.sol", "guarded",
+     "two-step ownership transfer, the hardened form of Ownable"),
+    ("contracts/access/AccessControl.sol", "guarded",
      "role-based access control, guarded throughout"),
-    ("contracts/utils/Address.sol",
-     "makes low-level calls and checks every return value -- adversarial for "
-     "an unchecked-call rule"),
-    ("contracts/token/ERC20/utils/SafeERC20.sol",
+    ("contracts/token/ERC20/utils/SafeERC20.sol", "guarded",
      "wraps unchecked ERC-20 returns; the fix for the unchecked-call class"),
-    ("contracts/token/ERC20/ERC20.sol",
-     "the reference fungible-token implementation"),
-    ("contracts/token/ERC20/extensions/ERC20Burnable.sol",
-     "burn paths with balance checks"),
-    ("contracts/token/ERC721/ERC721.sol",
+    ("contracts/token/ERC721/ERC721.sol", "guarded",
      "non-fungible token with external receiver callbacks, correctly ordered"),
-    ("contracts/utils/Pausable.sol",
+    ("contracts/utils/Pausable.sol", "guarded",
      "emergency stop; state-changing externals behind a modifier"),
-    ("contracts/utils/math/SafeCast.sol",
+    ("contracts/utils/math/SafeCast.sol", "guarded",
      "the fix for the integer-overflow class, in its canonical form"),
-    ("contracts/utils/math/Math.sol",
+    ("contracts/utils/math/Math.sol", "guarded",
      "arithmetic with explicit overflow handling"),
-    ("contracts/utils/Nonces.sol",
-     "replay protection with monotonic counters"),
-    ("contracts/utils/cryptography/ECDSA.sol",
-     "signature recovery with malleability checks"),
-    ("contracts/utils/structs/EnumerableSet.sol",
-     "storage data structure, no external calls"),
-    ("contracts/proxy/utils/Initializable.sol",
-     "initialiser guards -- a missing-access-control rule may fire on these"),
-    ("contracts/finance/VestingWallet.sol",
-     "holds and releases funds on a time schedule -- adversarial for a "
-     "timestamp-dependence rule, which is correct usage here"),
-    ("contracts/governance/TimelockController.sol",
-     "executes arbitrary calls after a delay, with roles -- adversarial for "
-     "both access-control and timestamp rules"),
-    ("contracts/utils/Multicall.sol",
+    ("contracts/utils/Multicall.sol", "guarded",
      "batched delegatecall, guarded"),
-    ("contracts/token/ERC20/extensions/ERC4626.sol",
+    ("contracts/token/ERC20/extensions/ERC4626.sol", "guarded",
      "tokenised vault: deposits, withdrawals and external token calls"),
+
+    # -- unrelated: none of the seven classes ----------------------------------
+    ("contracts/token/ERC20/ERC20.sol", "unrelated",
+     "the reference fungible-token implementation"),
+    ("contracts/token/ERC20/extensions/ERC20Burnable.sol", "unrelated",
+     "burn paths with balance checks"),
+    ("contracts/utils/Nonces.sol", "unrelated",
+     "replay protection with monotonic counters"),
+    ("contracts/utils/cryptography/ECDSA.sol", "unrelated",
+     "signature recovery with malleability checks"),
+    ("contracts/utils/structs/EnumerableSet.sol", "unrelated",
+     "storage data structure, no external calls"),
 )
 
 
@@ -101,7 +126,7 @@ def contract_source(path: str) -> Source:
 
 
 def sources() -> list[Source]:
-    return [contract_source(p) for p, _ in BENIGN_PATHS]
+    return [contract_source(p) for p, _, _ in BENIGN_PATHS]
 
 
 def to_cases(read_source, tier: str = "openzeppelin") -> tuple[list[dict], dict]:
@@ -111,7 +136,7 @@ def to_cases(read_source, tier: str = "openzeppelin") -> tuple[list[dict], dict]
     """
     cases: list[dict] = []
     stats = {"requested": len(BENIGN_PATHS), "kept": 0, "skipped_unreadable": 0}
-    for path, why in BENIGN_PATHS:
+    for path, control, why in BENIGN_PATHS:
         try:
             text = read_source(path)
         except (OSError, KeyError):
@@ -127,6 +152,7 @@ def to_cases(read_source, tier: str = "openzeppelin") -> tuple[list[dict], dict]
             "lines": {},
             "note": f"OpenZeppelin {REF} negative control ({path}): {why}",
             "tier": tier,
+            "control": control,
         })
         stats["kept"] += 1
     return cases, stats

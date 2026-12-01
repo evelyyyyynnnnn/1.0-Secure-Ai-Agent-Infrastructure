@@ -41,6 +41,50 @@ implementation. `keyword-floor` reports both `reentrancy` and `unchecked_call` o
 `Address.sol` — the library whose entire purpose is checking low-level call
 return values — and four separate classes on `TimelockController`.
 
+### Where the false alarms sit
+
+A single rate over all twenty files cannot say whether the alarms land on code
+that merely *looks* risky. Each control therefore carries a tier, fixed when the
+control is added and before any detector runs:
+
+| Tier | n | Meaning |
+|---|---|---|
+| `adversarial` | 5 | a named rule was expected to fire here when the file was chosen |
+| `guarded` | 10 | implements the safe form of a scored class; no rule predicted |
+| `unrelated` | 5 | exercises none of the seven classes |
+
+| Detector | headline | `adversarial` | `guarded` | `unrelated` |
+|---|---|---|---|---|
+| pattern-baseline | 0.450 | 0.600 | 0.300 | **0.600** |
+| keyword-floor | 0.450 | 0.600 | 0.400 | 0.400 |
+
+**Read as-is, the alarms do not concentrate on risky-looking code.** For
+`pattern-baseline` the `unrelated` tier misfires as often as the `adversarial`
+one, which is the opposite of what the control set was built to show.
+
+That flatness is an artefact of one rule. For `pattern-baseline`,
+`integer_overflow` accounts for six of the nine alerts — on `ECDSA`, `ERC20`,
+`ERC721`, `Math`, `Nonces` and `SafeERC20` — across a corpus that is Solidity
+`^0.8` throughout, where the compiler reverts on overflow and the alert cannot
+be correct. Recomputing the same split from the published per-file data with
+that one rule's alerts dropped gives, identically for both detectors:
+
+| Tier | rate without `integer_overflow` |
+|---|---|
+| `adversarial` | **0.600** |
+| `guarded` | 0.100 |
+| `unrelated` | 0.200 |
+
+So the concentration is real, and one broken rule was masking it. The headline
+stays **0.450** either way: the tiers are reported alongside it, never instead
+of it, and no weighting across tiers is applied, because choosing one would be a
+judgement this benchmark does not make. The per-file, per-class alerts are
+published in `false_positives_on_safe`, so any other partition can be checked
+without rerunning anything.
+
+With denominators of 5, 10 and 5, these per-tier rates are coarse; they are a
+direction, not an estimate.
+
 **Why the negative controls matter.** Before they existed, the corpus was 121
 vulnerable contracts and nothing else, so `false_positive_rate_on_safe` read 0.0
 for every detector. That looked like "nobody misfires" and meant "nobody was
@@ -140,6 +184,12 @@ vercel deploy --prod
 - **No adoption, DOI, release or external user exists.** Earlier claims of a
   1.2-million-transaction corpus and two fintech adopters are not evidenced in this
   repository and must not be cited to it.
+- **The control tiers are an author's judgement, recorded in advance.** The
+  `adversarial` / `guarded` / `unrelated` split is assigned from each file's role
+  in the library when it is added to the corpus, not derived from any detector's
+  output; but it is still a reading of what the file does, and a different reader
+  could draw the lines differently. The per-file alerts are published so that any
+  other partition can be applied to the same results.
 - **Twenty negative controls is a floor, not a survey.** The 0.450 false-positive
   rate is measured against this specific set of audited files; a larger or differently
   chosen control set would move it.

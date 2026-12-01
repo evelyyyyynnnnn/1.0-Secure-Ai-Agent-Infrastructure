@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-21T01:22:04+00:00",
+  "generated_at": "2026-12-01T15:34:32+00:00",
   "data_source": "SmartBugs curated corpus (annotated by its own authors), normalised into data/real-corpus.jsonl",
   "is_synthetic": false,
   "corpus": {
@@ -148,6 +148,23 @@
         "OZ-VestingWallet": [
           "missing_access_control"
         ]
+      },
+      "false_positives_by_control": {
+        "adversarial": {
+          "flagged": 3,
+          "total": 5,
+          "rate": 0.6
+        },
+        "guarded": {
+          "flagged": 3,
+          "total": 10,
+          "rate": 0.3
+        },
+        "unrelated": {
+          "flagged": 3,
+          "total": 5,
+          "rate": 0.6
+        }
       }
     },
     {
@@ -256,6 +273,23 @@
           "integer_overflow",
           "timestamp_dependence"
         ]
+      },
+      "false_positives_by_control": {
+        "adversarial": {
+          "flagged": 3,
+          "total": 5,
+          "rate": 0.6
+        },
+        "guarded": {
+          "flagged": 4,
+          "total": 10,
+          "rate": 0.4
+        },
+        "unrelated": {
+          "flagged": 2,
+          "total": 5,
+          "rate": 0.4
+        }
       }
     },
     {
@@ -331,7 +365,24 @@
           "f1": 0.0
         }
       },
-      "false_positives_on_safe": {}
+      "false_positives_on_safe": {},
+      "false_positives_by_control": {
+        "adversarial": {
+          "flagged": 0,
+          "total": 5,
+          "rate": 0.0
+        },
+        "guarded": {
+          "flagged": 0,
+          "total": 10,
+          "rate": 0.0
+        },
+        "unrelated": {
+          "flagged": 0,
+          "total": 5,
+          "rate": 0.0
+        }
+      }
     }
   ],
   "written_to": "results/latest-real.json"
