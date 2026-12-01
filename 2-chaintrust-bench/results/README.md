@@ -18,7 +18,7 @@ This file is the only source for the numbers quoted elsewhere in this repository
 On the SmartBugs tier alone, `pattern-baseline` macro-F1 is 0.281. Adding the negative controls lowered the pooled figure to 0.273, because false positives on clean code now count against precision.
 
 The false positives on audited code are specific:
-- `pattern-baseline` reports `integer_overflow` on Solidity ^0.8 arithmetic (`Math`, `ECDSA`, `Nonces`, `SafeERC20`, `ERC20`, `ERC721`), where the compiler already reverts on overflow.
+- `pattern-baseline` reports `integer_overflow` on the six controls that contain an `unchecked { }` block (`Math`, `ECDSA`, `Nonces`, `SafeERC20`, `ERC20`, `ERC721`). The compiler's overflow check is off inside such a block, so the rule responds to a real construct; in these audited files overflow is either prevented or handled deliberately.
 - It reports `missing_access_control` on `Address`, `ERC20`, `ERC721` and `VestingWallet`, and `timestamp_dependence` on `TimelockController`.
 - `keyword-floor` reports `reentrancy` and `unchecked_call` on `Address.sol`, the library whose purpose is to check low-level call results.
 
@@ -33,6 +33,7 @@ The staged LLM audit agent (`../3-llm-audit-agent`) is scored on this corpus thr
 | Run | Date (UTC) | Scale | Command | Notes |
 |---|---|---|---|---|
 | Real corpus with controls | 2026-11-21 | 141 contracts | `python -m src.demo --real` | records which control files each detector fires on |
+| Real corpus, control groups added | 2026-12-01 | 141 contracts | `python -m src.demo --real` | adds `false_positives_by_control`; other scores unchanged; grouping is exploratory (see `../README.md`) |
 
 ## What this project does not establish
 

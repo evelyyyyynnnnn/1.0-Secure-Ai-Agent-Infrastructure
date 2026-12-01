@@ -15,7 +15,7 @@ Smart-contract vulnerability detectors are usually compared with one pooled accu
 
 | Detector | What it does |
 |---|---|
-| `pattern-baseline` | Rule-based reference. It strips comments, then uses structural patterns: state writes after external calls, unchecked low-level calls, `tx.origin` comparisons, block-timestamp use, unguarded `selfdestruct`, and arithmetic under Solidity < 0.8. It is meant to be the number a smarter detector has to beat, not to be good |
+| `pattern-baseline` | Rule-based reference. It strips comments, then uses structural patterns: state writes after external calls, unchecked low-level calls, `tx.origin` comparisons, block-timestamp use, unguarded `selfdestruct`, and arithmetic under Solidity < 0.8 or an `unchecked { }` block. It is meant to be the number a smarter detector has to beat, not to be good |
 | `keyword-floor` | A weaker floor that flags a class if any of its keywords appears anywhere |
 | `null` | Reports nothing. It anchors the scale and shows the false-positive rate of doing nothing (0.0) |
 
@@ -47,7 +47,7 @@ Both heuristic detectors fire on 9 of 20 audited OpenZeppelin files. On the Smar
 
 ```bash
 pip install -r requirements.txt
-python -m pytest tests/ -q     # 38 tests
+python -m pytest tests/ -q     # 42 tests (1 needs the fetched corpus)
 python -m data.fetch
 python -m src.demo --real      # -> results/latest-real.json
 ```

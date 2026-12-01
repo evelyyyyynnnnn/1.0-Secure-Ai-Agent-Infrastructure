@@ -34,13 +34,12 @@ CLASSES = (
 
 
 #: How a negative control relates to the seven scored classes. Set on control
-#: cases only; "" everywhere else. The split is a property of the corpus, fixed
-#: when a control is added and before any detector is run, so that a per-tier
-#: false-positive rate cannot be tuned after the fact.
+#: cases only; "" everywhere else. The field was added on 2026-12-01, after
+#: detectors had been run on these controls, so per-tier rates are exploratory.
 #:
 #:   "adversarial" -- chosen because a named rule was expected to fire on it
 #:   "guarded"     -- implements the safe form of a scored class; no prediction
-#:   "unrelated"   -- exercises none of the seven classes
+#:   "unrelated"   -- the file's purpose is none of the seven classes
 CONTROL_TIERS = ("adversarial", "guarded", "unrelated")
 
 
