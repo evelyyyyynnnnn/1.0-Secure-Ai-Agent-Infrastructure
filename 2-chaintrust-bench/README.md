@@ -62,12 +62,21 @@ control is added and before any detector runs:
 `pattern-baseline` the `unrelated` tier misfires as often as the `adversarial`
 one, which is the opposite of what the control set was built to show.
 
-That flatness is an artefact of one rule. For `pattern-baseline`,
-`integer_overflow` accounts for six of the nine alerts — on `ECDSA`, `ERC20`,
-`ERC721`, `Math`, `Nonces` and `SafeERC20` — across a corpus that is Solidity
-`^0.8` throughout, where the compiler reverts on overflow and the alert cannot
-be correct. Recomputing the same split from the published per-file data with
-that one rule's alerts dropped gives, identically for both detectors:
+That flatness is one rule, and the rule is not malfunctioning.
+`integer_overflow` accounts for six of `pattern-baseline`'s nine alerts, and it
+fires on `unchecked { }` blocks, which in Solidity `^0.8` do switch the
+compiler's overflow checking back off. All six land on exactly the six controls
+that contain such a block: `ECDSA`, `ERC20`, `ERC721`, `Math`, `Nonces` and
+`SafeERC20`. OpenZeppelin uses `unchecked` deliberately, at points where
+overflow is impossible by construction, as a gas optimisation. **These are true
+positives for the rule as written and false positives for this benchmark**,
+which is a harder thing to fix than a bug would be.
+
+Those six files fall in the `guarded` and `unrelated` tiers, none in
+`adversarial`: `unchecked` tracks mature library code, not risky-looking
+patterns, which is what flattens the split. Setting that one rule's alerts
+aside and recomputing from the published per-file data gives, identically for
+both detectors:
 
 | Tier | rate without `integer_overflow` |
 |---|---|
@@ -75,7 +84,8 @@ that one rule's alerts dropped gives, identically for both detectors:
 | `guarded` | 0.100 |
 | `unrelated` | 0.200 |
 
-So the concentration is real, and one broken rule was masking it. The headline
+So the concentration is real, and one correctly-behaving rule was masking it.
+The headline
 stays **0.450** either way: the tiers are reported alongside it, never instead
 of it, and no weighting across tiers is applied, because choosing one would be a
 judgement this benchmark does not make. The per-file, per-class alerts are
