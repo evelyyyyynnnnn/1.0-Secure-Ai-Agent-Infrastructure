@@ -28,15 +28,20 @@ Control tiers
 -------------
 A single false-positive rate over all twenty files cannot say whether the false
 alarms sit on code that merely looks risky or are spread across the set. Each
-control therefore carries a tier, assigned from the file's role in the library
-and fixed when the control is added -- before any detector is run, so that a
-per-tier rate cannot be tuned afterwards:
+control therefore carries a tier, assigned from the file's role in the library.
+
+The tier field was added on 2026-12-01, after the detectors had been run and the
+per-file alerts published, so the split is exploratory. The notes singling out
+the five adversarial files date from 2026-11-03, when the controls were added;
+the line between "guarded" and "unrelated" was drawn afterwards:
 
   "adversarial"  a specific rule was expected to fire here when the file was
                  chosen (the reason text names that rule)
   "guarded"      the file implements the safe form of one of the seven classes,
                  but no particular rule was predicted to fire
-  "unrelated"    the file exercises none of the seven classes
+  "unrelated"    the file's purpose is none of the seven classes; it may still
+                 contain a construct a rule looks for, as ERC20, Nonces and
+                 ECDSA contain `unchecked { }`
 
 The tiers are reported alongside the headline rate, never instead of it. The
 headline stays the unweighted per-file rate over all twenty, because any
@@ -58,9 +63,10 @@ REPO = "OpenZeppelin/openzeppelin-contracts"
 REF = "v5.0.2"
 RAW = "https://raw.githubusercontent.com/{repo}/{ref}/{path}"
 
-# Chosen for relevance rather than convenience: each file exercises at least one
-# of the benchmark's seven classes in its correct, guarded form, or is included
-# as a control that exercises none of them. (path, tier, why).
+# Chosen for relevance rather than convenience. When these were added
+# (2026-11-03) the note here said every file exercises at least one of the seven
+# classes in guarded form; five are now labelled "unrelated" by purpose, so that
+# statement no longer holds. (path, tier, why).
 BENIGN_PATHS: tuple[tuple[str, str, str], ...] = (
     # -- adversarial: a named rule was expected to fire on these ---------------
     ("contracts/utils/Address.sol", "adversarial",
