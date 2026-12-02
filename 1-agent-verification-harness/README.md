@@ -27,9 +27,11 @@ At the committed threshold of 0.55:
 
 **The split is the finding, not the F1.** A claim built by lifting a sentence
 from a different release is caught every time (3 of 3). A claim built by altering
-one digit in a real sentence is caught once in three — and the threshold has
-nothing to do with it: all three scored 0.78–0.83, above every threshold in the
-sweep. External output validation catches *provenance* failures reliably and
+one digit in a real sentence is caught once in three, and raising the threshold
+is not the fix: all three scored 0.783 to 0.827, clearing the committed
+threshold and every threshold in the sweep up to 0.75. The top of the sweep,
+0.85, does separate them, but only by flagging on surface dissimilarity rather
+than on evidence. External output validation catches *provenance* failures reliably and
 *numeric* fabrication poorly. [`docs/METHOD.md`](docs/METHOD.md) shows exactly
 why, and what would have to change to fix it.
 

@@ -97,9 +97,12 @@ reason this project exists:
 | Numeric — one digit altered in a real sentence | **1 of 3** | the number check alone |
 
 **External output validation catches provenance failures reliably and numeric
-fabrication poorly, and the threshold has nothing to do with it.** All three
-fabricated claims scored 0.78–0.83, above *every* threshold in the sweep, because
-altering one digit leaves the surrounding sentence lexically intact. The
+fabrication poorly, and raising the threshold is not the fix.** All three
+fabricated claims scored 0.783, 0.818 and 0.827, clearing the committed
+threshold of 0.55 and every threshold in the sweep up to 0.75, because altering
+one digit leaves the surrounding sentence lexically intact. Only the top of the
+sweep, 0.85, separates all three, and the paragraph below gives the reason that
+operating point is not adopted. The
 similarity score contributed nothing to catching any of them. The one that was
 caught was caught solely by the number check, which fired because the invented
 figure (`1.8`) appeared in none of the retrieved documents.
