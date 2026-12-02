@@ -107,12 +107,13 @@ and retrieval time of each one in `data/MANIFEST.json`, so a reviewer can
 re-fetch the same bytes.
 
 Only ChainTrust-Bench has that manifest committed today: 164 entries covering
-the SmartBugs corpus and the OpenZeppelin controls. The verification harness
-writes the same file but none is committed yet, because its two sources
-(`www.bls.gov`, `www.federalreserve.gov`) are unreachable from the environment
-this was last built in. The audit agent fetches nothing of its own; it scores
-against ChainTrust-Bench's corpus and inherits that manifest. Each project's
-`data/README.md` states which of these it is.
+the SmartBugs corpus and the OpenZeppelin controls, each with a full SHA-256.
+The verification harness records its provenance in a different place, the
+`documents` block of `results/latest-real.json`, with a truncated hash rather
+than a full digest; its `data/README.md` says why no manifest is committed and
+what re-fetching the BLS releases requires. The audit agent fetches nothing of
+its own; it scores against ChainTrust-Bench's corpus and inherits that
+manifest. Each project's `data/README.md` states which of these it is.
 
 [`4-future/`](4-future/) holds a research collaboration proposal and a runnable
 Direction-1 skeleton (agent-skill and MCP supply-chain screening). It is
