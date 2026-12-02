@@ -8,7 +8,7 @@
 
 ## Status
 
-Working code with a runnable demo and **38 tests**. The benchmark runs on a real,
+Working code with a runnable demo and **42 tests**. The benchmark runs on a real,
 third-party-annotated corpus, and every figure quoted anywhere in this project traces
 back to a committed results file.
 
@@ -33,67 +33,74 @@ code the ecosystem depends on:
 | keyword-floor | 0.280 | 0.479 | 0.266 | 0.450 |
 | null (reports nothing) | 0.000 | 0.000 | 0.000 | 0.000 |
 
-The misfires are not random. `pattern-baseline` reports `integer_overflow` on
-`Math.sol` and `SafeCast`-style arithmetic in Solidity ^0.8, where the compiler
-reverts on overflow by default; it reports `missing_access_control` on `ERC20`,
-`ERC721` and `VestingWallet`, which inherit the reference `Ownable`
-implementation. `keyword-floor` reports both `reentrancy` and `unchecked_call` on
-`Address.sol` — the library whose entire purpose is checking low-level call
-return values — and four separate classes on `TimelockController`.
+Each misfire has a specific cause. `pattern-baseline` reports `integer_overflow` on
+`Math`, `ECDSA`, `Nonces`, `SafeERC20`, `ERC20` and `ERC721`, the six controls that
+contain an `unchecked { }` block. It reports `missing_access_control` on `Address`,
+`ERC20`, `ERC721` and `VestingWallet` because its pattern matches a local variable or
+comparison named `owner`, or a read of `address(this).balance`, with no guard it
+recognises. `keyword-floor` reports both `reentrancy` and `unchecked_call` on
+`Address.sol`, a library that checks low-level call return values, and four
+separate classes on `TimelockController`.
 
 ### Where the false alarms sit
 
-A single rate over all twenty files cannot say whether the alarms land on code
-that merely *looks* risky. Each control therefore carries a tier, fixed when the
-control is added and before any detector runs:
+A single rate over all twenty files cannot say whether the alarms land on code that
+merely *looks* risky. The equal per-file rate stays the headline, and the controls
+are also reported by group:
 
-| Tier | n | Meaning |
+| Group | n | Meaning |
 |---|---|---|
-| `adversarial` | 5 | a named rule was expected to fire here when the file was chosen |
+| `adversarial` | 5 | guarded code that a named rule was expected to fire on |
 | `guarded` | 10 | implements the safe form of a scored class; no rule predicted |
-| `unrelated` | 5 | exercises none of the seven classes |
+| `unrelated` | 5 | selected by the file's purpose, which is none of the seven classes |
 
-| Detector | headline | `adversarial` | `guarded` | `unrelated` |
-|---|---|---|---|---|
-| pattern-baseline | 0.450 | 0.600 | 0.300 | **0.600** |
-| keyword-floor | 0.450 | 0.600 | 0.400 | 0.400 |
+**The split is exploratory.** The twenty files were added on 2026-11-03. The group
+field was added on 2026-12-01, after the detectors had been run and the per-file
+alerts published (2026-11-21). The notes that single out the five `adversarial`
+files date from 2026-11-03, although the one for `Initializable` said only that a
+rule "may" fire. The line between `guarded` and `unrelated` was drawn afterwards.
+The original selection note also said that every control exercises at least one
+of the seven classes in guarded form, which does not fit an `unrelated` group.
 
-**Read as-is, the alarms do not concentrate on risky-looking code.** For
-`pattern-baseline` the `unrelated` tier misfires as often as the `adversarial`
-one, which is the opposite of what the control set was built to show.
+| Detector | Headline | `adversarial` | `guarded` | Both guarded groups | `unrelated` |
+|---|---|---|---|---|---|
+| pattern-baseline | 9/20 (0.450) | 3/5 (0.600) | 3/10 (0.300) | 6/15 (0.400) | 3/5 (0.600) |
+| keyword-floor | 9/20 (0.450) | 3/5 (0.600) | 4/10 (0.400) | 7/15 (0.467) | 2/5 (0.400) |
 
-That flatness is one rule, and the rule is not malfunctioning.
-`integer_overflow` accounts for six of `pattern-baseline`'s nine alerts, and it
-fires on `unchecked { }` blocks, which in Solidity `^0.8` do switch the
-compiler's overflow checking back off. All six land on exactly the six controls
-that contain such a block: `ECDSA`, `ERC20`, `ERC721`, `Math`, `Nonces` and
-`SafeERC20`. OpenZeppelin uses `unchecked` deliberately, at points where
-overflow is impossible by construction, as a gas optimisation. **These are true
-positives for the rule as written and false positives for this benchmark**,
-which is a harder thing to fix than a bug would be.
+**As labelled, the alarms do not clearly concentrate on risky-looking code**: the
+unrelated rate is higher for `pattern-baseline` and slightly lower for
+`keyword-floor`.
 
-Those six files fall in the `guarded` and `unrelated` tiers, none in
-`adversarial`: `unchecked` tracks mature library code, not risky-looking
-patterns, which is what flattens the split. Setting that one rule's alerts
-aside and recomputing from the published per-file data gives, identically for
-both detectors:
+The result depends on how three files are labelled. Six of the nine files that
+`pattern-baseline` flags are flagged for `integer_overflow`, and that rule fires on
+`unchecked { }`, which in Solidity `^0.8` does switch the compiler's overflow check
+off. Three of the six (`ERC20`, `Nonces`, `ECDSA`) are labelled `unrelated` by
+purpose, yet they contain the construct the rule looks for. Counting them as
+guarded reverses the direction for `pattern-baseline` and widens the gap for
+`keyword-floor`:
 
-| Tier | rate without `integer_overflow` |
-|---|---|
-| `adversarial` | **0.600** |
-| `guarded` | 0.100 |
-| `unrelated` | 0.200 |
+| Labelling | Both guarded groups | `unrelated` |
+|---|---|---|
+| by the file's purpose (as published) | pattern 6/15, keyword 7/15 | pattern 3/5, keyword 2/5 |
+| the three files counted as guarded | 9/18 for both | 0/2 for both |
 
-So the concentration is real, and one correctly-behaving rule was masking it.
-The headline
-stays **0.450** either way: the tiers are reported alongside it, never instead
-of it, and no weighting across tiers is applied, because choosing one would be a
-judgement this benchmark does not make. The per-file, per-class alerts are
-published in `false_positives_on_safe`, so any other partition can be checked
-without rerunning anything.
+These six alerts respond to a real construct, so they are not a broken rule. They
+are treated as false positives because, in these audited files, overflow is either
+prevented or handled deliberately. An earlier version of this page said that the
+compiler reverts on overflow, as if the alerts could not be correct. That was wrong
+for code inside `unchecked { }`.
 
-With denominators of 5, 10 and 5, these per-tier rates are coarse; they are a
-direction, not an estimate.
+Setting aside all `integer_overflow` alerts leaves 5 of 20 for both detectors:
+3/5 `adversarial`, 1/10 `guarded`, 1/5 `unrelated`. This was also computed after
+the results were known and does not establish a concentration. Firing on an
+`adversarial` file is not the same as firing for the predicted reason either: of
+the three that `pattern-baseline` flags, only `TimelockController` draws a
+predicted class. `Address` and `VestingWallet` are flagged for
+`missing_access_control` instead.
+
+No weighting across groups is applied. The per-file, per-class alerts are published
+in `false_positives_on_safe`, so any other grouping can be checked without rerunning
+anything. With denominators this small, the group rates are descriptive only.
 
 **Why the negative controls matter.** Before they existed, the corpus was 121
 vulnerable contracts and nothing else, so `false_positive_rate_on_safe` read 0.0
@@ -117,7 +124,7 @@ or score the tiers apart.
 
 ```bash
 pip install -r requirements.txt
-python -m pytest tests/ -q     # 38 tests
+python -m pytest tests/ -q     # 42 tests (1 needs the fetched corpus)
 
 python -m data.fetch           # pulls SmartBugs + the OpenZeppelin controls
 python -m src.demo --real      # scores on the real corpus -> results/latest-real.json
@@ -194,12 +201,11 @@ vercel deploy --prod
 - **No adoption, DOI, release or external user exists.** Earlier claims of a
   1.2-million-transaction corpus and two fintech adopters are not evidenced in this
   repository and must not be cited to it.
-- **The control tiers are an author's judgement, recorded in advance.** The
-  `adversarial` / `guarded` / `unrelated` split is assigned from each file's role
-  in the library when it is added to the corpus, not derived from any detector's
-  output; but it is still a reading of what the file does, and a different reader
-  could draw the lines differently. The per-file alerts are published so that any
-  other partition can be applied to the same results.
+- **The control groups are an author's judgement, made after results existed.** The
+  `adversarial` / `guarded` / `unrelated` field was added on 2026-12-01, and the
+  `guarded` / `unrelated` line changes the result. A different reader could draw it
+  differently. The per-file alerts are published so that any other grouping can be
+  applied to the same results.
 - **Twenty negative controls is a floor, not a survey.** The 0.450 false-positive
   rate is measured against this specific set of audited files; a larger or differently
   chosen control set would move it.
