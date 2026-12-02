@@ -10,7 +10,8 @@ Manifests, pointers and conversion code. Raw contract sources are never committe
 | `datakit.py` | Fetching with rate limiting, retries, SHA-256 and a manifest entry per file. |
 | `corpus/seed.jsonl` | The authored seed cases. Used to unit-test the scorer, never reported as a result. |
 | `raw/` | Never committed. Reproduce with `python -m data.fetch`. |
-| `manifests/` | URL, SHA-256 and retrieval time for every file fetched, so a run is auditable and re-fetchable. |
+| `MANIFEST.json` | Committed. URL, SHA-256, byte count and retrieval time for every one of the 164 files fetched, so a run is auditable and re-fetchable without the raw sources. Written by `datakit.py` on each fetch. |
+| `manifests/` | Empty placeholder kept for per-run manifests; nothing is written here yet. |
 
 ## Reproduce
 
