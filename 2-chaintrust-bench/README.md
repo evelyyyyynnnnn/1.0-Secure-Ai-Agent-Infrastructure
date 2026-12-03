@@ -42,6 +42,36 @@ recognises. `keyword-floor` reports both `reentrancy` and `unchecked_call` on
 `Address.sol`, a library that checks low-level call return values, and four
 separate classes on `TimelockController`.
 
+### What the aggregate hides
+
+The same two runs, by class, ordered by how many cases each class has rather than
+alphabetically, because the ordering is the point:
+
+| Class | Cases | `pattern-baseline` P / R / **F1** | `keyword-floor` P / R / **F1** |
+|---|---|---|---|
+| `unchecked_call` | 52 | 0.857 / 0.462 / **0.600** | 0.643 / 0.173 / **0.273** |
+| `reentrancy` | 31 | 0.000 / 0.000 / **0.000** | 0.000 / 0.000 / **0.000** |
+| `integer_overflow` | 15 | 0.125 / 0.333 / **0.182** | 0.103 / 0.267 / **0.148** |
+| `missing_access_control` | 12 | 0.138 / 0.333 / **0.195** | 0.151 / 0.417 / **0.222** |
+| `timestamp_dependence` | 5 | 0.100 / 0.200 / **0.133** | 0.143 / 1.000 / **0.250** |
+| `unprotected_selfdestruct` | 4 | 1.000 / 0.250 / **0.400** | 0.667 / 0.500 / **0.571** |
+| `tx_origin_auth` | 2 | 0.250 / 1.000 / **0.400** | 0.250 / 1.000 / **0.400** |
+| **macro-average** | 121 | **0.273** | **0.266** |
+
+**Reentrancy is the second-largest class in the corpus, 31 cases, and both detectors
+score zero on all of it.** Nothing in the macro figure says so. `tx_origin_auth` has
+two cases and an F1 of 0.400, and the macro average weights those two cases exactly
+as heavily as the thirty-one — each class contributes one seventh, whatever its size
+and whatever is at stake in it.
+
+That is what 0.273 is an average of: one class the detector handles, one class it
+cannot see at all, and five in between. A reader given only the aggregate would
+reasonably conclude the detector is weak everywhere, which is the wrong conclusion
+and would lead to the wrong fix.
+
+This table is why the leaderboard above is not the result. It is the entry point to
+the result.
+
 ### Where the false alarms sit
 
 A single rate over all twenty files cannot say whether the alarms land on code that
