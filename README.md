@@ -15,17 +15,17 @@ decision auditing (`4.0`) and shared tooling (`5.0`).
 | | |
 |---|---|
 | Projects with measured results | **3** |
-| Tests across the three suites | **88** |
+| Tests across the three suites | **105** |
 | Running on real third-party data | **3 of 3** |
-| Most recent reportable run | 2026-09-07 |
+| Most recent reportable runs | ChainTrust-Bench 2026-12-01 · prompt-injection experiment 2026-11-26 |
 
 ## Projects
 
 | Folder | Project | What it measures | Tests |
 |---|---|---|---|
 | [`1-agent-verification-harness/`](1-agent-verification-harness/) | Agent Verification Harness | Whether a grounding check catches an agent's bad claims without flagging its good ones | 32 |
-| [`2-chaintrust-bench/`](2-chaintrust-bench/) | ChainTrust-Bench | How well smart-contract detectors score *per vulnerability class*, and how often they misfire on audited code | 38 |
-| [`3-llm-audit-agent/`](3-llm-audit-agent/) | LLM Audit Agent | Whether an auditing agent that re-checks itself actually drops what it cannot verify | 18 |
+| [`2-chaintrust-bench/`](2-chaintrust-bench/) | ChainTrust-Bench | How well smart-contract detectors score *per vulnerability class*, and how often they misfire on audited code | 42 |
+| [`3-llm-audit-agent/`](3-llm-audit-agent/) | LLM Audit Agent | Whether an auditing agent that re-checks itself actually drops what it cannot verify | 31 |
 
 ## What each one found
 
@@ -127,8 +127,10 @@ outreach-stage material, not an implemented result, and its own README says so.
    labelled `is_synthetic: true` and is never the source of a reported figure.
 3. **Adoption must be documentable** — named institutions, dated
    correspondence, registry statistics — or it is not claimed. None of these
-   projects currently has adoption, a DOI, a release or an external user, and
-   none claims to.
+   projects claims adoption or an external user. The repository itself is
+   released (v1.0.0, v1.1.0, v1.1.1) and archived on Zenodo: all versions
+   [10.5281/zenodo.24094759](https://doi.org/10.5281/zenodo.24094759),
+   v1.1.1 [10.5281/zenodo.24571031](https://doi.org/10.5281/zenodo.24571031).
 4. **Third-party and forked code stays labelled** and is never counted.
 
 ## Reproduce
